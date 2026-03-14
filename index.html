@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三年級成語大冒險－個人挑戰版</title>
+<style>
+    body{font-family:Microsoft JhengHei;text-align:center;background:#f0f7ff;margin:0;padding:20px;position:relative;min-height:90vh}
+    h1{font-size:28px;color:#2c3e50;margin-top:40px}
+    
+    /* 暫停按鈕放在右上角 */
+    .btn-pause {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        font-size: 16px;
+        padding: 8px 15px;
+        background: #f39c12;
+        color: white;
+        z-index: 100;
+    }
+
+    .score-board{font-size:20px;background:#fff;display:inline-block;padding:10px 20px;border-radius:15px;box-shadow:0 2px 5px rgba(0,0,0,0.1);margin-bottom:20px}
+    #timer{font-size:24px;color:#e74c3c;font-weight:bold;margin:10px}
+    #progress{color:#7f8c8d;margin-bottom:10px}
+    .idiom{font-size:50px;letter-spacing:10px;margin:20px 0;font-weight:bold;min-height:70px}
+    #full-answer{font-size:35px;color:#27ae60;margin:10px;height:45px;font-weight:bold}
+    input{font-size:32px;width:70px;text-align:center;border:2px solid #3498db;border-radius:10px;padding:5px}
+    button{font-size:20px;padding:10px 25px;margin:15px 5px;border:none;border-radius:8px;cursor:pointer;transition:0.3s}
+    .btn-submit{background:#3498db;color:white}
+    .btn-next{background:#2ecc71;color:white;display:none}
+    button:disabled{background:#bdc3c7}
+    #result{font-size:22px;margin:15px;font-weight:bold;min-height:30px}
+</style>
+</head>
+
+<body>
+
+<button id="pauseBtn" class="btn-pause" onclick="togglePause()">暫停</button>
+
+<h1>🏆 成語大冒險</h1>
+
+<div class="score-board">
+    目前得分：<span id="score">0</span>
+</div>
+
+<div id="progress">載入中...</div>
+<div id="timer">剩餘時間：12 秒</div>
+
+<div class="idiom" id="idiom"></div>
+<div id="full-answer"></div>
+
+<div id="input-area">
+    <input id="answer" maxlength="1" placeholder="填" autocomplete="off">
+    <br>
+    <button id="submitBtn" class="btn-submit" onclick="check()">提交答案 (Enter)</button>
+    <button id="nextBtn" class="btn-next" onclick="nextQuestion()">下一題 (Enter)</button>
+</div>
+
+<div id="result"></div>
+
+<script>
+// 題庫資料 (延用 150 題)
+let questions = [{"q": "□門造車", "a": "閉"}, {"q": "蒸蒸□上", "a": "日"}, {"q": "易如反□", "a": "掌"}, {"q": "目光短□", "a": "淺"}, {"q": "舉棋不□", "a": "定"}, {"q": "□言而肥", "a": "食"}, {"q": "日□如梭", "a": "月"}, {"q": "□岸觀火", "a": "隔"}, {"q": "□影不離", "a": "形"}, {"q": "□喻戶曉", "a": "家"}, {"q": "無中生□", "a": "有"}, {"q": "□水長流", "a": "細"}, {"q": "粗枝大□", "a": "葉"}, {"q": "風□草動", "a": "吹"}, {"q": "咬□牙關", "a": "緊"}, {"q": "刮目相□", "a": "看"}, {"q": "□外桃源", "a": "世"}, {"q": "□裡不一", "a": "表"}, {"q": "□計就計", "a": "將"}, {"q": "莫□其妙", "a": "名"}, {"q": "兩敗俱□", "a": "傷"}, {"q": "力爭□游", "a": "上"}, {"q": "九□一生", "a": "死"}, {"q": "胸有成□", "a": "竹"}, {"q": "異□天開", "a": "想"}, {"q": "乘風破□", "a": "浪"}, {"q": "愛□及烏", "a": "屋"}, {"q": "人去樓□", "a": "空"}, {"q": "□瓜爛熟", "a": "滾"}, {"q": "一意□行", "a": "孤"}, {"q": "□同道合", "a": "志"}, {"q": "□天喜地", "a": "歡"}, {"q": "老當益□", "a": "壯"}, {"q": "喋喋不□", "a": "休"}, {"q": "守□相助", "a": "望"}, {"q": "□文弄墨", "a": "舞"}, {"q": "□朋滿座", "a": "高"}, {"q": "如數家□", "a": "珍"}, {"q": "良□苦口", "a": "藥"}, {"q": "花□錦簇", "a": "團"}, {"q": "四面□歌", "a": "楚"}, {"q": "三□六婆", "a": "姑"}, {"q": "心平□和", "a": "氣"}, {"q": "□材施教", "a": "因"}, {"q": "□踏實地", "a": "腳"}, {"q": "□耳恭聽", "a": "洗"}, {"q": "□膚之痛", "a": "切"}, {"q": "守株待□", "a": "兔"}, {"q": "□章取義", "a": "斷"}, {"q": "明□秋毫", "a": "察"}, {"q": "□頭接耳", "a": "交"}, {"q": "東□事發", "a": "窗"}, {"q": "□天過海", "a": "瞞"}, {"q": "胡□非為", "a": "作"}, {"q": "對牛□琴", "a": "彈"}, {"q": "口蜜□劍", "a": "腹"}, {"q": "心□口快", "a": "直"}, {"q": "入境□俗", "a": "隨"}, {"q": "挑□離間", "a": "撥"}, {"q": "□聲下氣", "a": "低"}, {"q": "□陳出新", "a": "推"}, {"q": "一成不□", "a": "變"}, {"q": "□口如瓶", "a": "守"}, {"q": "一見如□", "a": "故"}, {"q": "實事求□", "a": "是"}, {"q": "有□有終", "a": "始"}, {"q": "聚精□神", "a": "會"}, {"q": "迎刃而□", "a": "解"}, {"q": "□土重來", "a": "捲"}, {"q": "□立不安", "a": "坐"}, {"q": "得不償□", "a": "失"}, {"q": "一□道破", "a": "語"}, {"q": "充耳不□", "a": "聞"}, {"q": "天涯海□", "a": "角"}, {"q": "□天換日", "a": "偷"}, {"q": "耳提□命", "a": "面"}, {"q": "天□地設", "a": "造"}, {"q": "聚□成塔", "a": "沙"}, {"q": "□高采烈", "a": "興"}, {"q": "枉□心機", "a": "費"}, {"q": "日新月□", "a": "異"}, {"q": "牽腸掛□", "a": "肚"}, {"q": "□上談兵", "a": "紙"}, {"q": "望眼欲□", "a": "穿"}, {"q": "□駕齊驅", "a": "並"}, {"q": "杯□狼藉", "a": "盤"}, {"q": "兩袖□風", "a": "清"}, {"q": "三□而行", "a": "思"}, {"q": "□年累月", "a": "經"}, {"q": "開源□流", "a": "節"}, {"q": "心□意足", "a": "滿"}, {"q": "□事如神", "a": "料"}, {"q": "□往開來", "a": "繼"}, {"q": "言聽計□", "a": "從"}, {"q": "當頭□喝", "a": "棒"}, {"q": "粗茶淡□", "a": "飯"}, {"q": "□群之馬", "a": "害"}, {"q": "節衣□食", "a": "縮"}, {"q": "水深火□", "a": "熱"}, {"q": "與日俱□", "a": "增"}, {"q": "三言□語", "a": "兩"}, {"q": "屈□可數", "a": "指"}, {"q": "循□漸進", "a": "序"}, {"q": "七步成□", "a": "詩"}, {"q": "□非所問", "a": "答"}, {"q": "走投無□", "a": "路"}, {"q": "□不關心", "a": "漠"}, {"q": "□水摸魚", "a": "混"}, {"q": "□心悅目", "a": "賞"}, {"q": "□衣無縫", "a": "天"}, {"q": "烏□瘴氣", "a": "煙"}, {"q": "名列□茅", "a": "前"}, {"q": "出□成章", "a": "口"}, {"q": "投□取巧", "a": "機"}, {"q": "□大招風", "a": "樹"}, {"q": "□尚往來", "a": "禮"}, {"q": "□手無策", "a": "束"}, {"q": "心悅誠□", "a": "服"}, {"q": "物以□聚", "a": "類"}, {"q": "輕而□舉", "a": "易"}, {"q": "斬草□根", "a": "除"}, {"q": "不□邊幅", "a": "修"}, {"q": "□災樂禍", "a": "幸"}, {"q": "少見多□", "a": "怪"}, {"q": "按□就班", "a": "部"}, {"q": "入□三分", "a": "木"}, {"q": "潛移□化", "a": "默"}, {"q": "相□如賓", "a": "敬"}, {"q": "井□之蛙", "a": "底"}, {"q": "手忙腳□", "a": "亂"}, {"q": "一目十□", "a": "行"}, {"q": "□手言和", "a": "握"}, {"q": "□人籬下", "a": "寄"}, {"q": "□不可支", "a": "樂"}, {"q": "迫不及□", "a": "待"}, {"q": "忍氣□聲", "a": "吞"}, {"q": "每□愈下", "a": "況"}, {"q": "推己□人", "a": "及"}, {"q": "無可奈□", "a": "何"}, {"q": "□心勃勃", "a": "野"}, {"q": "平分□色", "a": "秋"}, {"q": "疲於□命", "a": "奔"}, {"q": "□泥帶水", "a": "拖"}, {"q": "□安思危", "a": "居"}, {"q": "化□為夷", "a": "險"}, {"q": "門可羅□", "a": "雀"}, {"q": "多管□事", "a": "閒"}, {"q": "□天憫人", "a": "悲"}, {"q": "七□八落", "a": "零"}, {"q": "得□進尺", "a": "寸"}];
+
+questions = questions.sort(()=>Math.random()-0.5);
+
+let index = 0;
+let score = 0;
+let timeLeft = 12;
+let timerInterval = null;
+let isPaused = false;
+let state = "PLAYING"; // 狀態管理：PLAYING 或 SHOWING_RESULT
+
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+function playSound(type) {
+    const oscillator = audioCtx.createOscillator();
+    const gainNode = audioCtx.createGain();
+    oscillator.connect(gainNode);
+    gainNode.connect(audioCtx.destination);
+    if (type === 'correct') {
+        oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
+        oscillator.frequency.exponentialRampToValueAtTime(1200, audioCtx.currentTime + 0.1);
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+        oscillator.start();
+        oscillator.stop(audioCtx.currentTime + 0.3);
+    } else {
+        oscillator.frequency.setValueAtTime(200, audioCtx.currentTime);
+        gainNode.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gainNode.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.5);
+        oscillator.start();
+        oscillator.stop(audioCtx.currentTime + 0.5);
+    }
+}
+
+// 監聽 Enter 鍵
+document.addEventListener('keydown', function(event) {
+    if (event.key === 'Enter') {
+        if (state === "PLAYING") {
+            check();
+        } else if (state === "SHOWING_RESULT") {
+            nextQuestion();
+        }
+    }
+});
+
+function updateDisplay() {
+    state = "PLAYING";
+    isPaused = false;
+    document.getElementById("pauseBtn").innerHTML = "暫停";
+    document.getElementById("progress").innerHTML = "題目 " + (index + 1) + " / " + questions.length;
+    document.getElementById("idiom").innerHTML = questions[index].q;
+    document.getElementById("full-answer").innerHTML = "";
+    document.getElementById("answer").value = "";
+    document.getElementById("answer").disabled = false;
+    document.getElementById("answer").focus(); // 自動聚焦輸入框
+    document.getElementById("result").innerHTML = "";
+    document.getElementById("submitBtn").style.display = "inline-block";
+    document.getElementById("pauseBtn").style.display = "inline-block";
+    document.getElementById("nextBtn").style.display = "none";
+    
+    timeLeft = 12;
+    document.getElementById("timer").innerHTML = "剩餘時間：12 秒";
+    startTimer();
+}
+
+function startTimer() {
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        if (!isPaused) {
+            timeLeft--;
+            document.getElementById("timer").innerHTML = "剩餘時間：" + timeLeft + " 秒";
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                timeUp();
+            }
+        }
+    }, 1000);
+}
+
+function togglePause() {
+    isPaused = !isPaused;
+    const btn = document.getElementById("pauseBtn");
+    const input = document.getElementById("answer");
+    if (isPaused) {
+        btn.innerHTML = "繼續";
+        btn.style.background = "#27ae60";
+        input.disabled = true;
+    } else {
+        btn.innerHTML = "暫停";
+        btn.style.background = "#f39c12";
+        input.disabled = false;
+        input.focus();
+    }
+}
+
+function timeUp() {
+    playSound('wrong');
+    document.getElementById("result").innerHTML = "⏰ 時間到！";
+    finishTurn();
+}
+
+function check() {
+    if (state !== "PLAYING") return;
+    clearInterval(timerInterval);
+    let userAns = document.getElementById("answer").value.trim();
+    let correctAns = questions[index].a;
+
+    if (userAns === correctAns) {
+        playSound('correct');
+        document.getElementById("result").innerHTML = "✔ 答對了！";
+        document.getElementById("result").style.color = "#27ae60";
+        score++;
+        document.getElementById("score").innerHTML = score;
+    } else {
+        playSound('wrong');
+        document.getElementById("result").innerHTML = "❌ 答錯了！";
+        document.getElementById("result").style.color = "#e74c3c";
+    }
+    finishTurn();
+}
+
+function finishTurn() {
+    state = "SHOWING_RESULT";
+    let full = questions[index].q.replace("□", questions[index].a);
+    document.getElementById("full-answer").innerHTML = full;
+    document.getElementById("answer").disabled = true;
+    document.getElementById("submitBtn").style.display = "none";
+    document.getElementById("pauseBtn").style.display = "none";
+    document.getElementById("nextBtn").style.display = "inline-block";
+}
+
+function nextQuestion() {
+    index++;
+    if (index >= questions.length) {
+        endGame();
+    } else {
+        updateDisplay();
+    }
+}
+
+function endGame() {
+    document.body.innerHTML = 
+        "<div style='margin-top:50px;'>" +
+        "<h1>🎉 挑戰結束</h1>" +
+        "<h2>你的最終得分：" + score + " / " + questions.length + "</h2>" +
+        "<button onclick='location.reload()' style='background:#3498db;color:white;padding:15px 30px;font-size:24px;'>再玩一次</button>" +
+        "</div>";
+}
+
+updateDisplay();
+</script>
+</body>
+</html>
